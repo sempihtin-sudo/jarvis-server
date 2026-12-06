@@ -8,7 +8,7 @@ app.use(express.static('public'));
 
 const upload = multer({ storage: multer.memoryStorage() });
 
-// 1. Чат з ШІ
+// 1. Чат з ШІ (FRIDAY)
 app.post('/api/chat', async (req, res) => {
   const { message, history } = req.body;
   const apiKey = process.env.GEMINI_API_KEY;
@@ -16,12 +16,23 @@ app.post('/api/chat', async (req, res) => {
 
   try {
     const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent';
+    
+    // Отримуємо поточний час у Києві
+    const now = new Date();
+    const kyivTime = now.toLocaleString('uk-UA', { timeZone: 'Europe/Kyiv', hour12: false });
+    
+    // Системна інструкція для FRIDAY
+    const systemPrompt = `Ти FRIDAY. Ти знаєш, що користувач живе в місті Кам'янське (Україна). Поточний час у Києві: ${kyivTime}. Відповідай українською мовою.`;
+
     let contents = [];
+    contents.push({ role: 'user', parts: [{ text: systemPrompt }] });
+    contents.push({ role: 'model', parts: [{ text: 'Зрозуміло. Я FRIDAY, готова допомагати.' }] });
+
     if (history && history.length > 0) {
-      contents = history.map(h => ({
+      contents.push(...history.map(h => ({
         role: h.role === 'user' ? 'user' : 'model',
         parts: [{ text: h.text }]
-      }));
+      })));
     }
     contents.push({ role: 'user', parts: [{ text: message }] });
 
@@ -30,6 +41,7 @@ app.post('/api/chat', async (req, res) => {
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
       body: JSON.stringify({ contents })
     });
+    
     const data = await response.json();
     if (data.candidates && data.candidates[0].content) {
       res.json({ reply: data.candidates[0].content.parts[0].text });
@@ -41,15 +53,31 @@ app.post('/api/chat', async (req, res) => {
   }
 });
 
-// 2. Генерація голосу (TTS)
+// 2. Погода (окремий маршрут)
+app.post('/api/weather', async (req, res) => {
+  const { city } = req.body;
+  if (!city) return res.status(400).json({ error: 'Вкажіть місто' });
+
+  try {
+    const response = await fetch(`https://wttr.in/${encodeURIComponent(city)}?format=j1`);
+    const data = await response.json();
+    
+    const temp = data.current_condition[0].temp_C;
+    const desc = data.current_condition[0].weatherDesc[0].value;
+    
+    res.json({ reply: `У місті ${city} зараз ${temp}°C, ${desc}.` });
+  } catch (error) {
+    res.status(500).json({ error: 'Не вдалося отримати погоду' });
+  }
+});
+
+// 3. Голос (TTS)
 app.post('/api/tts', async (req, res) => {
   const { text, lang } = req.body;
   if (!text) return res.status(400).send('No text');
 
   try {
-    // Використовуємо Google Translate TTS. 
-    // Для чоловічого голосу краще використовувати 'ru' (російська) або 'en-GB' (британська)
-    const voiceLang = lang || 'ru'; 
+    const voiceLang = lang || 'uk'; 
     const url = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(text)}&tl=${voiceLang}&client=tw-ob`;
     
     const response = await fetch(url, {
@@ -66,7 +94,7 @@ app.post('/api/tts', async (req, res) => {
   }
 });
 
-// 3. Обробка файлів
+// 4. Обробка файлів
 app.post('/api/upload', upload.single('file'), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'No file' });
   const fileText = req.file.buffer.toString('utf-8').slice(0, 10000);
