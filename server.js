@@ -6,9 +6,9 @@ const PORT = process.env.PORT || 3000;
 app.use(express.json());
 app.use(express.static('public'));
 
-// Налаштування для файлів
 const upload = multer({ storage: multer.memoryStorage() });
 
+// 1. Чат з ШІ
 app.post('/api/chat', async (req, res) => {
   const { message, history } = req.body;
   const apiKey = process.env.GEMINI_API_KEY;
@@ -16,8 +16,6 @@ app.post('/api/chat', async (req, res) => {
 
   try {
     const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent';
-    
-    // Формуємо історію (пам'ять)
     let contents = [];
     if (history && history.length > 0) {
       contents = history.map(h => ({
@@ -32,7 +30,6 @@ app.post('/api/chat', async (req, res) => {
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
       body: JSON.stringify({ contents })
     });
-    
     const data = await response.json();
     if (data.candidates && data.candidates[0].content) {
       res.json({ reply: data.candidates[0].content.parts[0].text });
@@ -44,10 +41,32 @@ app.post('/api/chat', async (req, res) => {
   }
 });
 
-// Обробка файлів
+// 2. Генерація голосу (TTS) через Google
+app.post('/api/tts', async (req, res) => {
+  const { text, lang } = req.body;
+  if (!text) return res.status(400).send('No text');
+
+  try {
+    // Використовуємо безкоштовний Google Translate TTS
+    const url = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(text)}&tl=${lang || 'uk'}&client=tw-ob`;
+    
+    const response = await fetch(url, {
+      headers: { 'User-Agent': 'Mozilla/5.0' } // Імітуємо браузер, щоб Google не блокував
+    });
+    
+    if (!response.ok) throw new Error('TTS failed');
+    
+    const buffer = await response.arrayBuffer();
+    res.set('Content-Type', 'audio/mpeg');
+    res.send(Buffer.from(buffer));
+  } catch (error) {
+    res.status(500).send('TTS Error');
+  }
+});
+
+// 3. Обробка файлів
 app.post('/api/upload', upload.single('file'), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'No file' });
-  
   const fileText = req.file.buffer.toString('utf-8').slice(0, 10000);
   const prompt = `Ось вміст файлу "${req.file.originalname}":\n\n${fileText}\n\nПроаналізуй цей документ і скажи, про що він.`;
   
