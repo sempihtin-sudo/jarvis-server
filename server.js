@@ -5,34 +5,37 @@ const PORT = process.env.PORT || 3000;
 app.use(express.json());
 app.use(express.static('public'));
 
-// Мозок JARVIS (Gemini)
 app.post('/api/chat', async (req, res) => {
-  const { message } = req.body;
+  const message = req.body.message;
   const apiKey = process.env.GEMINI_API_KEY;
 
-  if (!apiKey) return res.status(500).json({ error: 'Немає API ключа' });
+  if (!apiKey) {
+    return res.status(500).json({ error: 'No API key' });
+  }
 
   try {
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${apiKey}`, {
+    const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=' + apiKey;
+    const response = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         contents: [{ parts: [{ text: message }] }]
       })
     });
+    
     const data = await response.json();
     
     if (data.candidates && data.candidates[0].content) {
       const reply = data.candidates[0].content.parts[0].text;
-      res.json({ reply });
+      res.json({ reply: reply });
     } else {
-      res.status(500).json({ error: 'Помилка відповіді від ШІ' });
+      res.status(500).json({ error: 'AI error' });
     }
   } catch (error) {
-    res.status(500).json({ error: 'Помилка з\'єднання з Gemini' });
+    res.status(500).json({ error: 'Connection error' });
   }
 });
 
 app.listen(PORT, '0.0.0.0', () => {
-  console.log(`JARVIS Server running on port ${PORT}`);
+  console.log('Server running on port ' + PORT);
 });
