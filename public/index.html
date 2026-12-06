@@ -124,7 +124,6 @@
             white-space: pre-wrap;
         }
 
-        /* Панель швидких кнопок */
         .quick-actions {
             display: flex;
             gap: 10px;
@@ -133,6 +132,7 @@
             width: 90%;
             max-width: 700px;
             justify-content: center;
+            flex-wrap: wrap;
         }
         .quick-btn {
             padding: 8px 15px;
@@ -144,6 +144,9 @@
             font-family: 'Orbitron', sans-serif;
             font-size: 12px;
             transition: 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
         }
         .quick-btn:hover {
             background: #00e5ff;
@@ -253,6 +256,8 @@
         <button class="quick-btn" onclick="quickAction('Котра зараз година?')">🕒 Час</button>
         <button class="quick-btn" onclick="quickAction('Яка сьогодні дата?')">📅 Дата</button>
         <button class="quick-btn" onclick="quickAction('Розкажи мені щось цікаве')">💡 Факт</button>
+        <!-- Кнопка для гри -->
+        <button class="quick-btn" onclick="window.open('https://eaglercraft.com/', '_blank')" style="border-color: #00ff00; color: #00ff00;">🎮 Грати</button>
     </div>
 
     <div class="controls">
@@ -269,7 +274,6 @@
         let isListening = false;
         let recognition = null;
 
-        // Швидка дія (відправляє текст від імені користувача)
         function quickAction(text) {
             document.getElementById('msg').value = text;
             sendMessage();
