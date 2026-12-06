@@ -71,6 +71,7 @@
         #start-btn:hover { background: #00e5ff; color: #000; box-shadow: 0 0 30px #00e5ff; }
     </style>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 </head>
 <body>
 
@@ -109,7 +110,7 @@
         document.getElementById('canvas-container').appendChild(renderer.domElement);
 
         // Освітлення
-        scene.add(new THREE.AmbientLight(0x404040, 1.5));
+        scene.add(new THREE.AmbientLight(0xffffff, 1.5)); // Яскравіше світло для моделі
         const pointLight = new THREE.PointLight(0x00e5ff, 2, 30);
         pointLight.position.set(0, 5, 0);
         scene.add(pointLight);
@@ -123,17 +124,36 @@
         wall1.position.set(0, 2.5, -10);
         scene.add(wall1);
 
-        // === ГРАВЕЦЬ (Камера) ===
+        // === ГРАВЕЦЬ ===
         camera.position.set(0, 1.6, 5);
 
-        // === FRIDAY (Сфера) ===
-        const fridayBall = new THREE.Mesh(
-            new THREE.SphereGeometry(0.5, 32, 32),
-            new THREE.MeshPhongMaterial({ color: 0x00e5ff, emissive: 0x00e5ff, emissiveIntensity: 2, transparent: true, opacity: 0.9 })
-        );
-        fridayBall.position.set(2, 2, 3);
-        scene.add(fridayBall);
-        fridayBall.add(new THREE.PointLight(0x00e5ff, 3, 10));
+        // === МОДЕЛЬ FRIDAY ===
+        let fridayModel = null;
+        const loader = new THREE.GLTFLoader();
+        
+        // Завантажуємо модель
+        loader.load('/models/friday.glb', (gltf) => {
+            fridayModel = gltf.scene;
+            
+            // НАЛАШТУВАННЯ МОДЕЛІ (якщо вона занадто велика або маленька)
+            fridayModel.scale.set(1.5, 1.5, 1.5); // Зміни це число, якщо модель занадто велика/мала
+            fridayModel.position.set(2, 0, 3);   // Початкова позиція
+            
+            // Повертаємо модель обличчям до гравця
+            fridayModel.rotation.y = Math.PI; 
+
+            scene.add(fridayModel);
+        }, undefined, (error) => {
+            console.error('Помилка завантаження моделі:', error);
+            // Якщо моделі немає, створюємо сферу-заглушку
+            const fridayBall = new THREE.Mesh(
+                new THREE.SphereGeometry(0.5, 32, 32),
+                new THREE.MeshPhongMaterial({ color: 0x00e5ff, emissive: 0x00e5ff, emissiveIntensity: 2 })
+            );
+            fridayBall.position.set(2, 1, 3);
+            scene.add(fridayBall);
+            fridayModel = fridayBall;
+        });
 
         // === КЕРУВАННЯ ===
         const keys = {};
@@ -145,7 +165,6 @@
         document.addEventListener('keydown', (e) => { keys[e.key.toLowerCase()] = true; });
         document.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
 
-        // Блокування миші
         document.getElementById('start-btn').addEventListener('click', () => {
             document.body.requestPointerLock();
         });
@@ -171,10 +190,9 @@
             requestAnimationFrame(animate);
             time += 0.05;
 
-            // Рух
             const direction = new THREE.Vector3();
             camera.getWorldDirection(direction);
-            direction.y = 0; // Щоб не літати
+            direction.y = 0;
             direction.normalize();
             const right = new THREE.Vector3().crossVectors(camera.up, direction).normalize();
 
@@ -183,12 +201,19 @@
             if (keys['a']) camera.position.add(right.multiplyScalar(moveSpeed));
             if (keys['d']) camera.position.add(right.multiplyScalar(-moveSpeed));
 
-            // FRIDAY слідує за гравцем
-            const targetX = camera.position.x + 1.5;
-            const targetZ = camera.position.z - 1.5;
-            fridayBall.position.x += (targetX - fridayBall.position.x) * 0.05;
-            fridayBall.position.z += (targetZ - fridayBall.position.z) * 0.05;
-            fridayBall.position.y = 1.5 + Math.sin(time) * 0.3;
+            // FRIDAY слідує за гравцем (плавно)
+            if (fridayModel) {
+                const targetX = camera.position.x + 1.5;
+                const targetZ = camera.position.z - 1.5;
+                fridayModel.position.x += (targetX - fridayModel.position.x) * 0.05;
+                fridayModel.position.z += (targetZ - fridayModel.position.z) * 0.05;
+                
+                // Легке погойдування (щоб не здавалася мертвою)
+                fridayModel.position.y = Math.sin(time) * 0.1; 
+                
+                // Повертаємо модель у бік гравця (щоб дивилася на тебе)
+                fridayModel.lookAt(camera.position.x, 1, camera.position.z);
+            }
 
             renderer.render(scene, camera);
         }
