@@ -65,29 +65,22 @@
             else recognition.start();
         }
 
-        // Голос
+        // Новий голос через сервер (Google TTS)
         function speak(text) {
-            if ('speechSynthesis' in window) {
-                window.speechSynthesis.cancel();
-                const utterance = new SpeechSynthesisUtterance(text);
-                
-                // Пошук чоловічого британського голосу (JARVIS)
-                const voices = window.speechSynthesis.getVoices();
-                let jarvisVoice = voices.find(v => v.name.includes('Google UK English Male')) || 
-                                  voices.find(v => v.name.includes('Daniel')) ||
-                                  voices.find(v => v.lang === 'en-GB' && v.name.includes('Male')) ||
-                                  voices.find(v => v.lang === 'en-GB');
-
-                if (jarvisVoice) {
-                    utterance.voice = jarvisVoice;
-                    utterance.lang = jarvisVoice.lang;
-                } else {
-                    utterance.lang = 'en-GB';
-                }
-                utterance.rate = 0.9;  
-                utterance.pitch = 0.8; 
-                window.speechSynthesis.speak(utterance);
-            }
+            if (window.currentAudio) window.currentAudio.pause();
+            
+            fetch('/api/tts', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text: text, lang: 'uk' }) // 'uk' - українська, 'en' - англійська
+            })
+            .then(res => res.blob())
+            .then(blob => {
+                const url = URL.createObjectURL(blob);
+                window.currentAudio = new Audio(url);
+                window.currentAudio.play();
+            })
+            .catch(e => console.log('TTS Error:', e));
         }
 
         async function sendMessage() {
@@ -110,7 +103,8 @@
                 
                 if (data.reply) {
                     chat.innerHTML += `<div class="bot">🤖 JARVIS: ${data.reply}</div>`;
-                    speak(data.reply);
+                    speak(data.reply); // Озвучуємо
+                    // Зберігаємо в пам'ять
                     history.push({ role: 'user', text: text });
                     history.push({ role: 'model', text: data.reply });
                     if (history.length > 10) history = history.slice(-10);
