@@ -38,11 +38,10 @@
     <script>
         const chat = document.getElementById('chat');
         const core = document.getElementById('core');
-        let history = []; // Пам'ять
+        let history = []; 
         let isListening = false;
         let recognition = null;
 
-        // Ініціалізація мікрофона
         if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
             const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
             recognition = new SpeechRecognition();
@@ -65,14 +64,14 @@
             else recognition.start();
         }
 
-        // Новий голос через сервер (Google TTS)
+        // ГОЛОС ЧЕРЕЗ СЕРВЕР
         function speak(text) {
             if (window.currentAudio) window.currentAudio.pause();
             
             fetch('/api/tts', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ text: text, lang: 'uk' }) // 'uk' - українська, 'en' - англійська
+                body: JSON.stringify({ text: text, lang: 'uk' }) 
             })
             .then(res => res.blob())
             .then(blob => {
@@ -103,8 +102,7 @@
                 
                 if (data.reply) {
                     chat.innerHTML += `<div class="bot">🤖 JARVIS: ${data.reply}</div>`;
-                    speak(data.reply); // Озвучуємо
-                    // Зберігаємо в пам'ять
+                    speak(data.reply); 
                     history.push({ role: 'user', text: text });
                     history.push({ role: 'model', text: data.reply });
                     if (history.length > 10) history = history.slice(-10);
