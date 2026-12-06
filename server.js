@@ -12,14 +12,14 @@ app.post('/api/chat', async (req, res) => {
   if (!apiKey) return res.status(500).json({ error: 'No API key' });
 
   try {
-    // Використовуємо модель gemini-pro та передаємо ключ у заголовку
-    const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent';
+    // Актуальна модель для нових ключів AQ...
+    const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent';
     
     const response = await fetch(url, {
       method: 'POST',
       headers: { 
         'Content-Type': 'application/json',
-        'x-goog-api-key': apiKey // <-- Ключ тепер тут
+        'x-goog-api-key': apiKey // Ключ передається в заголовку
       },
       body: JSON.stringify({
         contents: [{ parts: [{ text: message }] }]
@@ -31,7 +31,7 @@ app.post('/api/chat', async (req, res) => {
     if (data.candidates && data.candidates[0].content) {
       res.json({ reply: data.candidates[0].content.parts[0].text });
     } else {
-      console.error(data); // Якщо помилка, вона буде в логах Railway
+      console.error(data);
       res.status(500).json({ error: 'AI error: ' + (data.error?.message || 'Unknown') });
     }
   } catch (error) {
