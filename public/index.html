@@ -1,70 +1,158 @@
-const express = require('express');
-const app = express();
-const multer = require('multer');
-const PORT = process.env.PORT || 3000;
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>J.A.R.V.I.S.</title>
+    <style>
+        body { background: #000; color: #00d4ff; font-family: monospace; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; overflow: hidden; }
+        .core { width: 120px; height: 120px; border-radius: 50%; border: 3px solid #00d4ff; box-shadow: 0 0 30px #00d4ff; animation: pulse 2s infinite; margin-bottom: 20px; transition: 0.3s; }
+        .core.active { background: #00d4ff33; box-shadow: 0 0 60px #00d4ff; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+        #chat { width: 80%; max-width: 600px; height: 300px; overflow-y: auto; border: 1px solid #00d4ff55; padding: 15px; border-radius: 8px; margin-bottom: 15px; }
+        .user { color: #fff; margin: 8px 0; }
+        .bot { color: #00d4ff; margin: 8px 0; white-space: pre-wrap; }
+        .controls { display: flex; width: 80%; max-width: 600px; gap: 10px; margin-bottom: 10px; }
+        input[type="text"] { flex: 1; padding: 10px; background: transparent; border: 2px solid #00d4ff; color: #00d4ff; border-radius: 5px; font-family: monospace; }
+        button { padding: 10px 15px; background: transparent; border: 2px solid #00d4ff; color: #00d4ff; border-radius: 5px; cursor: pointer; font-weight: bold; }
+        button:hover { background: #00d4ff; color: #000; }
+        #micBtn { font-size: 18px; width: 45px; display: flex; justify-content: center; align-items: center; }
+        #micBtn.listening { background: #ff0000; border-color: #ff0000; color: #fff; animation: pulse 1s infinite; }
+        #fileInput { display: none; }
+        .file-label { padding: 10px; border: 2px solid #00d4ff; border-radius: 5px; cursor: pointer; display: flex; align-items: center; }
+    </style>
+</head>
+<body>
 
-app.use(express.json());
-app.use(express.static('public'));
+    <div class="core" id="core"></div>
+    <h1>J.A.R.V.I.S.</h1>
 
-// Налаштування для завантаження файлів
-const upload = multer({ storage: multer.memoryStorage() });
+    <div id="chat"></div>
 
-app.post('/api/chat', async (req, res) => {
-  const { message, history } = req.body;
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return res.status(500).json({ error: 'No API key' });
+    <div class="controls">
+        <input type="text" id="msg" placeholder="Напишіть команду..." onkeypress="if(event.key==='Enter') sendMessage()">
+        <button id="micBtn" onclick="toggleMic()">🎤</button>
+        <label class="file-label">📁<input type="file" id="fileInput" onchange="uploadFile()"></label>
+        <button onclick="sendMessage()">➤</button>
+    </div>
 
-  try {
-    const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent';
-    
-    // Формуємо історію для пам'яті
-    let contents = [];
-    if (history && history.length > 0) {
-      contents = history.map(h => ({
-        role: h.role === 'user' ? 'user' : 'model',
-        parts: [{ text: h.text }]
-      }));
-    }
-    contents.push({ role: 'user', parts: [{ text: message }] });
+    <script>
+        const chat = document.getElementById('chat');
+        const core = document.getElementById('core');
+        let history = []; // Пам'ять
+        let isListening = false;
+        let recognition = null;
 
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-      body: JSON.stringify({ contents })
-    });
-    
-    const data = await response.json();
-    if (data.candidates && data.candidates[0].content) {
-      res.json({ reply: data.candidates[0].content.parts[0].text });
-    } else {
-      res.status(500).json({ error: 'AI error: ' + (data.error?.message || 'Unknown') });
-    }
-  } catch (error) {
-    res.status(500).json({ error: 'Connection error' });
-  }
-});
+        // Ініціалізація мікрофона
+        if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            recognition = new SpeechRecognition();
+            recognition.lang = 'uk-UA';
+            recognition.continuous = false;
+            recognition.interimResults = false;
+            
+            recognition.onstart = () => { isListening = true; document.getElementById('micBtn').classList.add('listening'); core.classList.add('active'); };
+            recognition.onend = () => { isListening = false; document.getElementById('micBtn').classList.remove('listening'); core.classList.remove('active'); };
+            recognition.onresult = (event) => {
+                const text = event.results[0][0].transcript;
+                document.getElementById('msg').value = text;
+                sendMessage();
+            };
+        }
 
-// Обробка завантаження файлів
-app.post('/api/upload', upload.single('file'), async (req, res) => {
-  if (!req.file) return res.status(400).json({ error: 'No file' });
-  
-  const fileText = req.file.buffer.toString('utf-8').slice(0, 10000);
-  const prompt = `Ось вміст файлу "${req.file.originalname}":\n\n${fileText}\n\nПроаналізуй цей документ і скажи, про що він.`;
-  
-  try {
-    const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent';
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
-      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
-    });
-    const data = await response.json();
-    res.json({ reply: data.candidates[0].content.parts[0].text });
-  } catch (error) {
-    res.status(500).json({ error: 'File analysis error' });
-  }
-});
+        function toggleMic() {
+            if (!recognition) { alert('Браузер не підтримує мікрофон'); return; }
+            if (isListening) recognition.stop();
+            else recognition.start();
+        }
 
-app.listen(PORT, '0.0.0.0', () => {
-  console.log('Server running on port ' + PORT);
-});
+        // Голос
+        function speak(text) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                
+                // Пошук чоловічого британського голосу (JARVIS)
+                const voices = window.speechSynthesis.getVoices();
+                let jarvisVoice = voices.find(v => v.name.includes('Google UK English Male')) || 
+                                  voices.find(v => v.name.includes('Daniel')) ||
+                                  voices.find(v => v.lang === 'en-GB' && v.name.includes('Male')) ||
+                                  voices.find(v => v.lang === 'en-GB');
+
+                if (jarvisVoice) {
+                    utterance.voice = jarvisVoice;
+                    utterance.lang = jarvisVoice.lang;
+                } else {
+                    utterance.lang = 'en-GB';
+                }
+                utterance.rate = 0.9;  
+                utterance.pitch = 0.8; 
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('msg');
+            const text = input.value.trim();
+            if (!text) return;
+
+            chat.innerHTML += `<div class="user">🧑 Ви: ${text}</div>`;
+            input.value = '';
+            chat.scrollTop = chat.scrollHeight;
+            core.classList.add('active');
+
+            try {
+                const res = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: text, history: history })
+                });
+                const data = await res.json();
+                
+                if (data.reply) {
+                    chat.innerHTML += `<div class="bot">🤖 JARVIS: ${data.reply}</div>`;
+                    speak(data.reply);
+                    history.push({ role: 'user', text: text });
+                    history.push({ role: 'model', text: data.reply });
+                    if (history.length > 10) history = history.slice(-10);
+                } else {
+                    chat.innerHTML += `<div class="bot">🤖 JARVIS: ${data.error}</div>`;
+                }
+            } catch (e) {
+                chat.innerHTML += `<div class="bot">🤖 JARVIS: Помилка з'єднання.</div>`;
+            } finally {
+                core.classList.remove('active');
+                chat.scrollTop = chat.scrollHeight;
+            }
+        }
+
+        async function uploadFile() {
+            const fileInput = document.getElementById('fileInput');
+            const file = fileInput.files[0];
+            if (!file) return;
+
+            chat.innerHTML += `<div class="user">📁 Завантажено файл: ${file.name}</div>`;
+            core.classList.add('active');
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const res = await fetch('/api/upload', { method: 'POST', body: formData });
+                const data = await res.json();
+                if (data.reply) {
+                    chat.innerHTML += `<div class="bot">🤖 JARVIS: ${data.reply}</div>`;
+                    speak(data.reply);
+                } else {
+                    chat.innerHTML += `<div class="bot">🤖 JARVIS: ${data.error}</div>`;
+                }
+            } catch (e) {
+                chat.innerHTML += `<div class="bot">🤖 JARVIS: Помилка при читанні файлу.</div>`;
+            } finally {
+                core.classList.remove('active');
+                fileInput.value = '';
+                chat.scrollTop = chat.scrollHeight;
+            }
+        }
+    </script>
+</body>
+</html>
