@@ -1,1 +1,206 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>FRIDAY 3D</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap');
+        body { margin: 0; overflow: hidden; background: #000; font-family: 'Orbitron', sans-serif; }
+        #canvas-container { width: 100vw; height: 100vh; }
+        
+        .chat-overlay {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            width: 350px;
+            height: 400px;
+            background: rgba(0, 10, 20, 0.85);
+            border: 1px solid #00e5ff;
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            padding: 10px;
+            box-shadow: 0 0 20px #00e5ff44;
+            z-index: 10;
+        }
+        .chat-header { color: #00e5ff; text-align: center; margin-bottom: 10px; font-weight: bold; letter-spacing: 2px; }
+        #chat { flex: 1; overflow-y: auto; margin-bottom: 10px; font-family: 'Courier New', monospace; font-size: 13px; }
+        .msg { margin: 5px 0; padding: 8px; border-radius: 5px; }
+        .user { background: rgba(255,255,255,0.1); color: #fff; text-align: right; }
+        .bot { background: rgba(0, 229, 255, 0.1); color: #00e5ff; border-left: 2px solid #00e5ff; }
+        .chat-controls { display: flex; gap: 5px; }
+        .chat-controls input { flex: 1; padding: 8px; background: transparent; border: 1px solid #00e5ff; color: #fff; border-radius: 5px; outline: none; }
+        .chat-controls button { padding: 8px 15px; background: transparent; border: 1px solid #00e5ff; color: #00e5ff; border-radius: 5px; cursor: pointer; }
+        
+        #instructions {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: #00e5ff;
+            background: rgba(0,0,0,0.7);
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 14px;
+            border: 1px solid #00e5ff55;
+            pointer-events: none;
+        }
+    </style>
+    <!-- ПІДКЛЮЧЕННЯ THREE.JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
 
+    <div id="canvas-container"></div>
+
+    <div id="instructions">
+        <b>WASD</b> — рухатися<br>
+        <b>Мишка</b> — озирнутися
+    </div>
+
+    <div class="chat-overlay">
+        <div class="chat-header">🤖 FRIDAY</div>
+        <div id="chat">
+            <div class="msg bot">Я поруч. Якщо що — питай!</div>
+        </div>
+        <div class="chat-controls">
+            <input type="text" id="chatMsg" placeholder="Напиши FRIDAY..." onkeypress="if(event.key==='Enter') sendChat()">
+            <button onclick="sendChat()">➤</button>
+        </div>
+    </div>
+
+    <script>
+        // === 3D СЦЕНА ===
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.Fog(0x000000, 10, 50);
+        
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+        // Освітлення
+        const ambientLight = new THREE.AmbientLight(0x404040, 1.5);
+        scene.add(ambientLight);
+        const pointLight = new THREE.PointLight(0x00e5ff, 2, 30);
+        pointLight.position.set(0, 5, 0);
+        scene.add(pointLight);
+
+        // Підлога
+        const gridHelper = new THREE.GridHelper(50, 50, 0x00e5ff, 0x003344);
+        scene.add(gridHelper);
+
+        // Стіни
+        const wallMaterial = new THREE.MeshPhongMaterial({ color: 0x001122, transparent: true, opacity: 0.8, wireframe: true });
+        const wall1 = new THREE.Mesh(new THREE.BoxGeometry(20, 5, 1), wallMaterial);
+        wall1.position.set(0, 2.5, -10);
+        scene.add(wall1);
+
+        // === ГРАВЕЦЬ ===
+        camera.position.set(0, 1.6, 5);
+        const moveSpeed = 0.1;
+        const keys = {};
+
+        document.addEventListener('keydown', (e) => { keys[e.key.toLowerCase()] = true; });
+        document.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
+
+        // === FRIDAY (Сфера) ===
+        const fridayGeo = new THREE.SphereGeometry(0.5, 32, 32);
+        const fridayMat = new THREE.MeshPhongMaterial({ 
+            color: 0x00e5ff, 
+            emissive: 0x00e5ff, 
+            emissiveIntensity: 2,
+            transparent: true,
+            opacity: 0.9
+        });
+        const fridayBall = new THREE.Mesh(fridayGeo, fridayMat);
+        fridayBall.position.set(2, 2, 3);
+        scene.add(fridayBall);
+
+        const fridayLight = new THREE.PointLight(0x00e5ff, 3, 10);
+        fridayBall.add(fridayLight);
+
+        // === АНІМАЦІЯ ===
+        let time = 0;
+        function animate() {
+            requestAnimationFrame(animate);
+            time += 0.05;
+
+            const direction = new THREE.Vector3();
+            camera.getWorldDirection(direction);
+            const right = new THREE.Vector3().crossVectors(camera.up, direction).normalize();
+
+            if (keys['w']) camera.position.add(direction.multiplyScalar(moveSpeed));
+            if (keys['s']) camera.position.add(direction.multiplyScalar(-moveSpeed));
+            if (keys['a']) camera.position.add(right.multiplyScalar(-moveSpeed));
+            if (keys['d']) camera.position.add(right.multiplyScalar(moveSpeed));
+
+            // FRIDAY слідує за гравцем
+            const targetX = camera.position.x + 1.5;
+            const targetZ = camera.position.z - 1.5;
+            fridayBall.position.x += (targetX - fridayBall.position.x) * 0.05;
+            fridayBall.position.z += (targetZ - fridayBall.position.z) * 0.05;
+            fridayBall.position.y = 1.5 + Math.sin(time) * 0.3;
+
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // === ЧАТ ===
+        const chat = document.getElementById('chat');
+        let history = [];
+
+        async function sendChat() {
+            const input = document.getElementById('chatMsg');
+            const text = input.value.trim();
+            if (!text) return;
+
+            chat.innerHTML += `<div class="msg user">🧑 Ви: ${text}</div>`;
+            input.value = '';
+            chat.scrollTop = chat.scrollHeight;
+
+            try {
+                const res = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: text, history: history })
+                });
+                const data = await res.json();
+                
+                if (data.reply) {
+                    chat.innerHTML += `<div class="msg bot">🤖 FRIDAY: ${data.reply}</div>`;
+                    chat.scrollTop = chat.scrollHeight;
+                    speak(data.reply);
+                    history.push({ role: 'user', text: text });
+                    history.push({ role: 'model', text: data.reply });
+                } else {
+                    chat.innerHTML += `<div class="msg bot">🤖 FRIDAY: ${data.error}</div>`;
+                }
+            } catch (e) {
+                chat.innerHTML += `<div class="msg bot">🤖 FRIDAY: Помилка з'єднання.</div>`;
+            }
+        }
+
+        function speak(text) {
+            if (window.currentAudio) window.currentAudio.pause();
+            fetch('/api/tts', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text: text, lang: 'uk' }) 
+            })
+            .then(res => res.blob())
+            .then(blob => {
+                const url = URL.createObjectURL(blob);
+                window.currentAudio = new Audio(url);
+                window.currentAudio.play();
+            })
+            .catch(e => console.log('TTS Error:', e));
+        }
+    </script>
+</body>
+</html>
