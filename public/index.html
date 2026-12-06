@@ -256,8 +256,10 @@
         <button class="quick-btn" onclick="quickAction('Котра зараз година?')">🕒 Час</button>
         <button class="quick-btn" onclick="quickAction('Яка сьогодні дата?')">📅 Дата</button>
         <button class="quick-btn" onclick="quickAction('Розкажи мені щось цікаве')">💡 Факт</button>
-        <!-- Кнопка для гри -->
-        <button class="quick-btn" onclick="window.open('https://eaglercraft.com/', '_blank')" style="border-color: #00ff00; color: #00ff00;">🎮 Грати</button>
+        <button class="quick-btn" onclick="openSearch()" style="border-color: #00ff00; color: #00ff00;">🔍 Google</button>
+        <button class="quick-btn" onclick="openYouTube()" style="border-color: #ff0000; color: #ff0000;">▶ YouTube</button>
+        <!-- Кнопка переходу в 3D-гру -->
+        <button class="quick-btn" onclick="window.location.href='/game.html'" style="border-color: #ffcc00; color: #ffcc00;">🎮 Грати</button>
     </div>
 
     <div class="controls">
@@ -277,6 +279,16 @@
         function quickAction(text) {
             document.getElementById('msg').value = text;
             sendMessage();
+        }
+
+        function openSearch() {
+            const query = prompt("Що знайти в Google?");
+            if (query) window.open('https://www.google.com/search?q=' + encodeURIComponent(query), '_blank');
+        }
+
+        function openYouTube() {
+            const query = prompt("Що знайти на YouTube?");
+            if (query) window.open('https://www.youtube.com/results?search_query=' + encodeURIComponent(query), '_blank');
         }
 
         if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
