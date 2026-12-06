@@ -44,13 +44,43 @@
             border: 1px solid #00e5ff55;
             pointer-events: none;
         }
+        
+        #start-screen {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            cursor: pointer;
+        }
+        #start-screen h1 { color: #00e5ff; font-size: 3rem; margin-bottom: 20px; text-shadow: 0 0 20px #00e5ff; }
+        #start-screen p { color: #fff; margin-bottom: 30px; }
+        #start-btn {
+            padding: 15px 40px;
+            background: transparent;
+            border: 2px solid #00e5ff;
+            color: #00e5ff;
+            font-size: 1.5rem;
+            font-family: 'Orbitron', sans-serif;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        #start-btn:hover { background: #00e5ff; color: #000; box-shadow: 0 0 30px #00e5ff; }
     </style>
-    <!-- ПІДКЛЮЧЕННЯ THREE.JS -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
 <body>
 
     <div id="canvas-container"></div>
+
+    <div id="start-screen">
+        <h1>FRIDAY 3D</h1>
+        <p>WASD — рух, Мишка — огляд</p>
+        <button id="start-btn">Увійти в гру</button>
+    </div>
 
     <div id="instructions">
         <b>WASD</b> — рухатися<br>
@@ -79,15 +109,13 @@
         document.getElementById('canvas-container').appendChild(renderer.domElement);
 
         // Освітлення
-        const ambientLight = new THREE.AmbientLight(0x404040, 1.5);
-        scene.add(ambientLight);
+        scene.add(new THREE.AmbientLight(0x404040, 1.5));
         const pointLight = new THREE.PointLight(0x00e5ff, 2, 30);
         pointLight.position.set(0, 5, 0);
         scene.add(pointLight);
 
         // Підлога
-        const gridHelper = new THREE.GridHelper(50, 50, 0x00e5ff, 0x003344);
-        scene.add(gridHelper);
+        scene.add(new THREE.GridHelper(50, 50, 0x00e5ff, 0x003344));
 
         // Стіни
         const wallMaterial = new THREE.MeshPhongMaterial({ color: 0x001122, transparent: true, opacity: 0.8, wireframe: true });
@@ -95,29 +123,47 @@
         wall1.position.set(0, 2.5, -10);
         scene.add(wall1);
 
-        // === ГРАВЕЦЬ ===
+        // === ГРАВЕЦЬ (Камера) ===
         camera.position.set(0, 1.6, 5);
-        const moveSpeed = 0.1;
+
+        // === FRIDAY (Сфера) ===
+        const fridayBall = new THREE.Mesh(
+            new THREE.SphereGeometry(0.5, 32, 32),
+            new THREE.MeshPhongMaterial({ color: 0x00e5ff, emissive: 0x00e5ff, emissiveIntensity: 2, transparent: true, opacity: 0.9 })
+        );
+        fridayBall.position.set(2, 2, 3);
+        scene.add(fridayBall);
+        fridayBall.add(new THREE.PointLight(0x00e5ff, 3, 10));
+
+        // === КЕРУВАННЯ ===
         const keys = {};
+        let isLocked = false;
+        let yaw = 0;
+        let pitch = 0;
+        const moveSpeed = 0.15;
 
         document.addEventListener('keydown', (e) => { keys[e.key.toLowerCase()] = true; });
         document.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
 
-        // === FRIDAY (Сфера) ===
-        const fridayGeo = new THREE.SphereGeometry(0.5, 32, 32);
-        const fridayMat = new THREE.MeshPhongMaterial({ 
-            color: 0x00e5ff, 
-            emissive: 0x00e5ff, 
-            emissiveIntensity: 2,
-            transparent: true,
-            opacity: 0.9
+        // Блокування миші
+        document.getElementById('start-btn').addEventListener('click', () => {
+            document.body.requestPointerLock();
         });
-        const fridayBall = new THREE.Mesh(fridayGeo, fridayMat);
-        fridayBall.position.set(2, 2, 3);
-        scene.add(fridayBall);
 
-        const fridayLight = new THREE.PointLight(0x00e5ff, 3, 10);
-        fridayBall.add(fridayLight);
+        document.addEventListener('pointerlockchange', () => {
+            isLocked = document.pointerLockElement === document.body;
+            document.getElementById('start-screen').style.display = isLocked ? 'none' : 'flex';
+        });
+
+        document.addEventListener('mousemove', (e) => {
+            if (!isLocked) return;
+            yaw -= e.movementX * 0.002;
+            pitch -= e.movementY * 0.002;
+            pitch = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, pitch));
+            camera.rotation.order = 'YXZ';
+            camera.rotation.y = yaw;
+            camera.rotation.x = pitch;
+        });
 
         // === АНІМАЦІЯ ===
         let time = 0;
@@ -125,14 +171,17 @@
             requestAnimationFrame(animate);
             time += 0.05;
 
+            // Рух
             const direction = new THREE.Vector3();
             camera.getWorldDirection(direction);
+            direction.y = 0; // Щоб не літати
+            direction.normalize();
             const right = new THREE.Vector3().crossVectors(camera.up, direction).normalize();
 
             if (keys['w']) camera.position.add(direction.multiplyScalar(moveSpeed));
             if (keys['s']) camera.position.add(direction.multiplyScalar(-moveSpeed));
-            if (keys['a']) camera.position.add(right.multiplyScalar(-moveSpeed));
-            if (keys['d']) camera.position.add(right.multiplyScalar(moveSpeed));
+            if (keys['a']) camera.position.add(right.multiplyScalar(moveSpeed));
+            if (keys['d']) camera.position.add(right.multiplyScalar(-moveSpeed));
 
             // FRIDAY слідує за гравцем
             const targetX = camera.position.x + 1.5;
