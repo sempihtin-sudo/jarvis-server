@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="uk">
 <head>
     <meta charset="UTF-8">
-    <title>J.A.R.V.I.S.</title>
+    <title>F.R.I.D.A.Y.</title>
     <style>
         body { background: #000; color: #00d4ff; font-family: monospace; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; overflow: hidden; }
         .core { width: 120px; height: 120px; border-radius: 50%; border: 3px solid #00d4ff; box-shadow: 0 0 30px #00d4ff; animation: pulse 2s infinite; margin-bottom: 20px; transition: 0.3s; }
@@ -24,7 +24,7 @@
 <body>
 
     <div class="core" id="core"></div>
-    <h1>J.A.R.V.I.S.</h1>
+    <h1>F.R.I.D.A.Y.</h1>
 
     <div id="chat"></div>
 
@@ -64,7 +64,7 @@
             else recognition.start();
         }
 
-        // ГОЛОС ЧЕРЕЗ СЕРВЕР
+        // ГОЛОС ЧЕРЕЗ СЕРВЕР (залишаємо як є, він тепер жіночий)
         function speak(text) {
             if (window.currentAudio) window.currentAudio.pause();
             
@@ -101,16 +101,16 @@
                 const data = await res.json();
                 
                 if (data.reply) {
-                    chat.innerHTML += `<div class="bot">🤖 JARVIS: ${data.reply}</div>`;
+                    chat.innerHTML += `<div class="bot">🤖 FRIDAY: ${data.reply}</div>`;
                     speak(data.reply); 
                     history.push({ role: 'user', text: text });
                     history.push({ role: 'model', text: data.reply });
                     if (history.length > 10) history = history.slice(-10);
                 } else {
-                    chat.innerHTML += `<div class="bot">🤖 JARVIS: ${data.error}</div>`;
+                    chat.innerHTML += `<div class="bot">🤖 FRIDAY: ${data.error}</div>`;
                 }
             } catch (e) {
-                chat.innerHTML += `<div class="bot">🤖 JARVIS: Помилка з'єднання.</div>`;
+                chat.innerHTML += `<div class="bot">🤖 FRIDAY: Помилка з'єднання.</div>`;
             } finally {
                 core.classList.remove('active');
                 chat.scrollTop = chat.scrollHeight;
@@ -132,13 +132,13 @@
                 const res = await fetch('/api/upload', { method: 'POST', body: formData });
                 const data = await res.json();
                 if (data.reply) {
-                    chat.innerHTML += `<div class="bot">🤖 JARVIS: ${data.reply}</div>`;
+                    chat.innerHTML += `<div class="bot">🤖 FRIDAY: ${data.reply}</div>`;
                     speak(data.reply);
                 } else {
-                    chat.innerHTML += `<div class="bot">🤖 JARVIS: ${data.error}</div>`;
+                    chat.innerHTML += `<div class="bot">🤖 FRIDAY: ${data.error}</div>`;
                 }
             } catch (e) {
-                chat.innerHTML += `<div class="bot">🤖 JARVIS: Помилка при читанні файлу.</div>`;
+                chat.innerHTML += `<div class="bot">🤖 FRIDAY: Помилка при читанні файлу.</div>`;
             } finally {
                 core.classList.remove('active');
                 fileInput.value = '';
