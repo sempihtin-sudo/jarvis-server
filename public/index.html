@@ -2,7 +2,7 @@
 <html lang="uk">
 <head>
     <meta charset="UTF-8">
-    <title>F.R.I.D.A.Y.</title>
+    <title>J.A.R.V.I.S.</title>
     <style>
         body { background: #000; color: #00d4ff; font-family: monospace; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; overflow: hidden; }
         .core { width: 120px; height: 120px; border-radius: 50%; border: 3px solid #00d4ff; box-shadow: 0 0 30px #00d4ff; animation: pulse 2s infinite; margin-bottom: 20px; transition: 0.3s; }
@@ -19,12 +19,16 @@
         #micBtn.listening { background: #ff0000; border-color: #ff0000; color: #fff; animation: pulse 1s infinite; }
         #fileInput { display: none; }
         .file-label { padding: 10px; border: 2px solid #00d4ff; border-radius: 5px; cursor: pointer; display: flex; align-items: center; }
+        .switch-btn { position: absolute; top: 20px; right: 20px; border-color: #ff00ff; color: #ff00ff; }
+        .switch-btn:hover { background: #ff00ff; color: #000; }
     </style>
 </head>
 <body>
 
+    <button class="switch-btn" onclick="window.location.href='/friday.html'">Перемкнути на FRIDAY</button>
+
     <div class="core" id="core"></div>
-    <h1>F.R.I.D.A.Y.</h1>
+    <h1>J.A.R.V.I.S.</h1>
 
     <div id="chat"></div>
 
@@ -64,14 +68,14 @@
             else recognition.start();
         }
 
-        // ГОЛОС ЧЕРЕЗ СЕРВЕР (залишаємо як є, він тепер жіночий)
+        // ГОЛОС ДЛЯ JARVIS (чоловічий, британський або російський)
         function speak(text) {
             if (window.currentAudio) window.currentAudio.pause();
             
             fetch('/api/tts', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ text: text, lang: 'uk' }) 
+                body: JSON.stringify({ text: text, lang: 'ru' }) // 'ru' — чоловічий голос, 'en-GB' — британський
             })
             .then(res => res.blob())
             .then(blob => {
@@ -101,16 +105,16 @@
                 const data = await res.json();
                 
                 if (data.reply) {
-                    chat.innerHTML += `<div class="bot">🤖 FRIDAY: ${data.reply}</div>`;
+                    chat.innerHTML += `<div class="bot">🤖 JARVIS: ${data.reply}</div>`;
                     speak(data.reply); 
                     history.push({ role: 'user', text: text });
                     history.push({ role: 'model', text: data.reply });
                     if (history.length > 10) history = history.slice(-10);
                 } else {
-                    chat.innerHTML += `<div class="bot">🤖 FRIDAY: ${data.error}</div>`;
+                    chat.innerHTML += `<div class="bot">🤖 JARVIS: ${data.error}</div>`;
                 }
             } catch (e) {
-                chat.innerHTML += `<div class="bot">🤖 FRIDAY: Помилка з'єднання.</div>`;
+                chat.innerHTML += `<div class="bot">🤖 JARVIS: Помилка з'єднання.</div>`;
             } finally {
                 core.classList.remove('active');
                 chat.scrollTop = chat.scrollHeight;
@@ -132,13 +136,13 @@
                 const res = await fetch('/api/upload', { method: 'POST', body: formData });
                 const data = await res.json();
                 if (data.reply) {
-                    chat.innerHTML += `<div class="bot">🤖 FRIDAY: ${data.reply}</div>`;
+                    chat.innerHTML += `<div class="bot">🤖 JARVIS: ${data.reply}</div>`;
                     speak(data.reply);
                 } else {
-                    chat.innerHTML += `<div class="bot">🤖 FRIDAY: ${data.error}</div>`;
+                    chat.innerHTML += `<div class="bot">🤖 JARVIS: ${data.error}</div>`;
                 }
             } catch (e) {
-                chat.innerHTML += `<div class="bot">🤖 FRIDAY: Помилка при читанні файлу.</div>`;
+                chat.innerHTML += `<div class="bot">🤖 JARVIS: Помилка при читанні файлу.</div>`;
             } finally {
                 core.classList.remove('active');
                 fileInput.value = '';
