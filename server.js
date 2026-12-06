@@ -41,17 +41,19 @@ app.post('/api/chat', async (req, res) => {
   }
 });
 
-// 2. Генерація голосу (TTS) через Google
+// 2. Генерація голосу (TTS)
 app.post('/api/tts', async (req, res) => {
   const { text, lang } = req.body;
   if (!text) return res.status(400).send('No text');
 
   try {
-    // Використовуємо безкоштовний Google Translate TTS
-    const url = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(text)}&tl=${lang || 'uk'}&client=tw-ob`;
+    // Використовуємо Google Translate TTS. 
+    // Для чоловічого голосу краще використовувати 'ru' (російська) або 'en-GB' (британська)
+    const voiceLang = lang || 'ru'; 
+    const url = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(text)}&tl=${voiceLang}&client=tw-ob`;
     
     const response = await fetch(url, {
-      headers: { 'User-Agent': 'Mozilla/5.0' } // Імітуємо браузер, щоб Google не блокував
+      headers: { 'User-Agent': 'Mozilla/5.0' }
     });
     
     if (!response.ok) throw new Error('TTS failed');
