@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>F.R.I.D.A.Y.</title>
+    <style>
+        body { background: #000; color: #ff69b4; font-family: monospace; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; overflow: hidden; }
+        .core { width: 120px; height: 120px; border-radius: 50%; border: 3px solid #ff69b4; box-shadow: 0 0 30px #ff69b4; animation: pulse 2s infinite; margin-bottom: 20px; transition: 0.3s; }
+        .core.active { background: #ff69b433; box-shadow: 0 0 60px #ff69b4; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+        #chat { width: 80%; max-width: 600px; height: 300px; overflow-y: auto; border: 1px solid #ff69b455; padding: 15px; border-radius: 8px; margin-bottom: 15px; }
+        .user { color: #fff; margin: 8px 0; }
+        .bot { color: #ff69b4; margin: 8px 0; white-space: pre-wrap; }
+        .controls { display: flex; width: 80%; max-width: 600px; gap: 10px; margin-bottom: 10px; }
+        input[type="text"] { flex: 1; padding: 10px; background: transparent; border: 2px solid #ff69b4; color: #ff69b4; border-radius: 5px; font-family: monospace; }
+        button { padding: 10px 15px; background: transparent; border: 2px solid #ff69b4; color: #ff69b4; border-radius: 5px; cursor: pointer; font-weight: bold; }
+        button:hover { background: #ff69b4; color: #000; }
+        #micBtn { font-size: 18px; width: 45px; display: flex; justify-content: center; align-items: center; }
+        #micBtn.listening { background: #ff0000; border-color: #ff0000; color: #fff; animation: pulse 1s infinite; }
+        #fileInput { display: none; }
+        .file-label { padding: 10px; border: 2px solid #ff69b4; border-radius: 5px; cursor: pointer; display: flex; align-items: center; }
+        .switch-btn { position: absolute; top: 20px; right: 20px; border-color: #00d4ff; color: #00d4ff; }
+        .switch-btn:hover { background: #00d4ff; color: #000; }
+    </style>
+</head>
+<body>
+
+    <button class="switch-btn" onclick="window.location.href='/'">Перемкнути на JARVIS</button>
+
+    <div class="core" id="core"></div>
+    <h1>F.R.I.D.A.Y.</h1>
+
+    <div id="chat"></div>
+
+    <div class="controls">
+        <input type="text" id="msg" placeholder="Напишіть команду..." onkeypress="if(event.key==='Enter') sendMessage()">
+        <button id="micBtn" onclick="toggleMic()">🎤</button>
+        <label class="file-label">📁<input type="file" id="fileInput" onchange="uploadFile()"></label>
+        <button onclick="sendMessage()">➤</button>
+    </div>
+
+    <script>
+        const chat = document.getElementById('chat');
+        const core = document.getElementById('core');
+        let history = []; 
+        let isListening = false;
+        let recognition = null;
+
+        if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            recognition = new SpeechRecognition();
+            recognition.lang = 'uk-UA';
+            recognition.continuous = false;
+            recognition.interimResults = false;
+            
+            recognition.onstart = () => { isListening = true; document.getElementById('micBtn').classList.add('listening'); core.classList.add('active'); };
+            recognition.onend = () => { isListening = false; document.getElementById('micBtn').classList.remove('listening'); core.classList.remove('active'); };
+            recognition.onresult = (event) => {
+                const text = event.results[0][0].transcript;
+                document.getElementById('msg').value = text;
+                sendMessage();
+            };
+        }
+
+        function toggleMic() {
+            if (!recognition) { alert('Браузер не підтримує мікрофон'); return; }
+            if (isListening) recognition.stop();
+            else recognition.start();
+        }
+
+        // ГОЛОС ДЛЯ FRIDAY (жіночий)
+        function speak(text) {
+            if (window.currentAudio) window.currentAudio.pause();
+            
+            fetch('/api/tts', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text: text, lang: 'uk' }) // українська (жіночий голос)
+            })
+            .then(res => res.blob())
+            .then(blob => {
+                const url = URL.createObjectURL(blob);
+                window.currentAudio = new Audio(url);
+                window.currentAudio.play();
+            })
+            .catch(e => console.log('TTS Error:', e));
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('msg');
+            const text = input.value.trim();
+            if (!text) return;
+
+            chat.innerHTML += `<div class="user">🧑 Ви: ${text}</div>`;
+            input.value = '';
+            chat.scrollTop = chat.scrollHeight;
+            core.classList.add('active');
+
+            try {
+                const res = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: text, history: history })
+                });
+                const data = await res.json();
+                
+                if (data.reply) {
+                    chat.innerHTML += `<div class="bot">🤖 FRIDAY: ${data.reply}</div>`;
+                    speak(data.reply); 
+                    history.push({ role: 'user', text: text });
+                    history.push({ role: 'model', text: data.reply });
+                    if (history.length > 10) history = history.slice(-10);
+                } else {
+                    chat.innerHTML += `<div class="bot">🤖 FRIDAY: ${data.error}</div>`;
+                }
+            } catch (e) {
+                chat.innerHTML += `<div class="bot">🤖 FRIDAY: Помилка з'єднання.</div>`;
+            } finally {
+                core.classList.remove('active');
+                chat.scrollTop = chat.scrollHeight;
+            }
+        }
+
+        async function uploadFile() {
+            const fileInput = document.getElementById('fileInput');
+            const file = fileInput.files[0];
+            if (!file) return;
+
+            chat.innerHTML += `<div class="user">📁 Завантажено файл: ${file.name}</div>`;
+            core.classList.add('active');
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const res = await fetch('/api/upload', { method: 'POST', body: formData });
+                const data = await res.json();
+                if (data.reply) {
+                    chat.innerHTML += `<div class="bot">🤖 FRIDAY: ${data.reply}</div>`;
+                    speak(data.reply);
+                } else {
+                    chat.innerHTML += `<div class="bot">🤖 FRIDAY: ${data.error}</div>`;
+                }
+            } catch (e) {
+                chat.innerHTML += `<div class="bot">🤖 FRIDAY: Помилка при читанні файлу.</div>`;
+            } finally {
+                core.classList.remove('active');
+                fileInput.value = '';
+                chat.scrollTop = chat.scrollHeight;
+            }
+        }
+    </script>
+</body>
+</html>
