@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <title>F.R.I.D.A.Y.</title>
     <style>
-        /* Сучасний шрифт */
         @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap');
 
         body {
@@ -21,19 +20,18 @@
             position: relative;
         }
 
-        /* Анімоване ядро */
         .core-container {
             position: relative;
-            width: 200px;
-            height: 200px;
-            margin-bottom: 30px;
+            width: 160px;
+            height: 160px;
+            margin-bottom: 20px;
             display: flex;
             justify-content: center;
             align-items: center;
         }
         .core {
-            width: 100px;
-            height: 100px;
+            width: 80px;
+            height: 80px;
             border-radius: 50%;
             background: radial-gradient(circle, #00e5ff 0%, #0055ff 50%, transparent 100%);
             box-shadow: 0 0 30px #00e5ff, inset 0 0 20px #fff;
@@ -47,8 +45,8 @@
         }
         .core-ring {
             position: absolute;
-            width: 160px;
-            height: 160px;
+            width: 130px;
+            height: 130px;
             border-radius: 50%;
             border: 2px dashed #00e5ff;
             animation: spin 10s linear infinite;
@@ -56,8 +54,8 @@
         }
         .core-ring-2 {
             position: absolute;
-            width: 220px;
-            height: 220px;
+            width: 180px;
+            height: 180px;
             border-radius: 50%;
             border: 1px solid #00e5ff55;
             animation: spin 15s linear infinite reverse;
@@ -75,39 +73,39 @@
         }
 
         h1 {
-            font-size: 2.5rem;
+            font-size: 2rem;
             letter-spacing: 5px;
             text-shadow: 0 0 10px #00e5ff;
-            margin-bottom: 20px;
+            margin-bottom: 15px;
             z-index: 3;
         }
 
-        /* Вікно чату */
         #chat {
             width: 90%;
             max-width: 700px;
-            height: 350px;
+            height: 300px;
             overflow-y: auto;
             border: 1px solid #00e5ff33;
             background: rgba(0, 20, 40, 0.7);
             backdrop-filter: blur(5px);
-            padding: 20px;
+            padding: 15px;
             border-radius: 15px;
-            margin-bottom: 20px;
+            margin-bottom: 15px;
             z-index: 3;
             box-shadow: 0 0 20px #00e5ff22;
+            display: flex;
+            flex-direction: column;
         }
-        /* Стилізація скролу */
         #chat::-webkit-scrollbar { width: 6px; }
         #chat::-webkit-scrollbar-track { background: transparent; }
         #chat::-webkit-scrollbar-thumb { background: #00e5ff; border-radius: 3px; }
 
         .msg {
-            margin: 10px 0;
+            margin: 8px 0;
             padding: 10px 15px;
             border-radius: 10px;
-            max-width: 80%;
-            line-height: 1.5;
+            max-width: 85%;
+            line-height: 1.4;
             font-family: 'Courier New', monospace;
             font-size: 14px;
         }
@@ -115,7 +113,6 @@
             background: rgba(255, 255, 255, 0.1);
             color: #fff;
             align-self: flex-end;
-            margin-left: auto;
             border-bottom-right-radius: 0;
         }
         .bot {
@@ -123,14 +120,37 @@
             color: #00e5ff;
             border: 1px solid #00e5ff55;
             align-self: flex-start;
-            margin-right: auto;
             border-bottom-left-radius: 0;
             white-space: pre-wrap;
         }
 
-        #chat { display: flex; flex-direction: column; }
+        /* Панель швидких кнопок */
+        .quick-actions {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            z-index: 3;
+            width: 90%;
+            max-width: 700px;
+            justify-content: center;
+        }
+        .quick-btn {
+            padding: 8px 15px;
+            background: rgba(0, 229, 255, 0.1);
+            border: 1px solid #00e5ff;
+            color: #00e5ff;
+            border-radius: 20px;
+            cursor: pointer;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            transition: 0.3s;
+        }
+        .quick-btn:hover {
+            background: #00e5ff;
+            color: #000;
+            box-shadow: 0 0 15px #00e5ff;
+        }
 
-        /* Панель керування */
         .controls {
             display: flex;
             width: 90%;
@@ -156,7 +176,7 @@
         input[type="text"]::placeholder { color: #00e5ff88; }
         
         button {
-            padding: 12px 20px;
+            padding: 10px 15px;
             background: transparent;
             border: 2px solid #00e5ff;
             color: #00e5ff;
@@ -175,7 +195,7 @@
             box-shadow: 0 0 15px #00e5ff;
         }
 
-        #micBtn { width: 50px; font-size: 18px; }
+        #micBtn { width: 45px; font-size: 18px; }
         #micBtn.listening {
             background: #ff0055;
             border-color: #ff0055;
@@ -203,7 +223,6 @@
             box-shadow: 0 0 15px #00e5ff;
         }
 
-        /* Ефект сітки на фоні */
         .grid {
             position: absolute;
             top: 0; left: 0; right: 0; bottom: 0;
@@ -228,6 +247,14 @@
 
     <div id="chat"></div>
 
+    <!-- Швидкі кнопки -->
+    <div class="quick-actions">
+        <button class="quick-btn" onclick="quickAction('Яка зараз погода?')">🌤 Погода</button>
+        <button class="quick-btn" onclick="quickAction('Котра зараз година?')">🕒 Час</button>
+        <button class="quick-btn" onclick="quickAction('Яка сьогодні дата?')">📅 Дата</button>
+        <button class="quick-btn" onclick="quickAction('Розкажи мені щось цікаве')">💡 Факт</button>
+    </div>
+
     <div class="controls">
         <input type="text" id="msg" placeholder="Введіть команду..." onkeypress="if(event.key==='Enter') sendMessage()">
         <button id="micBtn" onclick="toggleMic()">🎤</button>
@@ -242,7 +269,12 @@
         let isListening = false;
         let recognition = null;
 
-        // Ініціалізація мікрофона
+        // Швидка дія (відправляє текст від імені користувача)
+        function quickAction(text) {
+            document.getElementById('msg').value = text;
+            sendMessage();
+        }
+
         if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
             const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
             recognition = new SpeechRecognition();
@@ -273,7 +305,6 @@
             else recognition.start();
         }
 
-        // Голос
         function speak(text) {
             if (window.currentAudio) window.currentAudio.pause();
             
@@ -296,7 +327,6 @@
             const text = input.value.trim();
             if (!text) return;
 
-            // Додаємо повідомлення користувача
             chat.innerHTML += `<div class="msg user">🧑 Ви: ${text}</div>`;
             input.value = '';
             chat.scrollTop = chat.scrollHeight;
