@@ -9,9 +9,7 @@ app.post('/api/chat', async (req, res) => {
   const message = req.body.message;
   const apiKey = process.env.GEMINI_API_KEY;
 
-  if (!apiKey) {
-    return res.status(500).json({ error: 'No API key' });
-  }
+  if (!apiKey) return res.status(500).json({ error: 'No API key' });
 
   try {
     const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=' + apiKey;
@@ -22,12 +20,10 @@ app.post('/api/chat', async (req, res) => {
         contents: [{ parts: [{ text: message }] }]
       })
     });
-    
     const data = await response.json();
     
     if (data.candidates && data.candidates[0].content) {
-      const reply = data.candidates[0].content.parts[0].text;
-      res.json({ reply: reply });
+      res.json({ reply: data.candidates[0].content.parts[0].text });
     } else {
       res.status(500).json({ error: 'AI error' });
     }
